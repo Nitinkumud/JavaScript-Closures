@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>JavaScript Closures — Presentation</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Navigation bar ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      padding: 10px 24px;
+      flex-shrink: 0;
+    }
+    nav .title { font-size: 1rem; font-weight: 600; color: #79c0ff; }
+    nav .controls { display: flex; gap: 10px; align-items: center; }
+    nav button {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #e6edf3;
+      padding: 6px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.2s;
+    }
+    nav button:hover { background: #30363d; }
+    nav button:disabled { opacity: 0.35; cursor: default; }
+    nav .counter { font-size: 0.85rem; color: #8b949e; min-width: 70px; text-align: center; }
+
+    /* ── Progress bar ── */
+    #progress-bar {
+      height: 3px;
+      background: #21262d;
+      flex-shrink: 0;
+    }
+    #progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #79c0ff, #56d364);
+      transition: width 0.3s ease;
+    }
+
+    /* ── Slide area ── */
+    #slides-container {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .slide {
+      display: none;
+      height: 100%;
+      overflow-y: auto;
+      padding: 40px 80px;
+      animation: fadeIn 0.3s ease;
+    }
+    .slide.active { display: block; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── Slide typography ── */
+    .slide-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #56d364;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; color: #ffffff; margin-bottom: 16px; }
+    h2 { font-size: 1.9rem; font-weight: 700; color: #79c0ff; margin-bottom: 20px; border-bottom: 1px solid #21262d; padding-bottom: 8px; }
+    h3 { font-size: 1.15rem; font-weight: 600; color: #d2a8ff; margin: 18px 0 8px; }
+    p  { line-height: 1.75; color: #c9d1d9; margin-bottom: 12px; font-size: 1.05rem; }
+    ul, ol { padding-left: 24px; margin-bottom: 14px; }
+    li { line-height: 1.8; color: #c9d1d9; font-size: 1rem; }
+    li strong { color: #79c0ff; }
+
+    .subtitle { font-size: 1.25rem; color: #8b949e; margin-top: 8px; }
+    .author   { margin-top: 30px; font-size: 1rem; color: #56d364; }
+
+    /* ── Code blocks ── */
+    pre {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 18px 22px;
+      overflow-x: auto;
+      margin: 14px 0;
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+    code { font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace; color: #e6edf3; }
+    pre .kw  { color: #ff7b72; }   /* keywords */
+    pre .fn  { color: #d2a8ff; }   /* functions */
+    pre .str { color: #a5d6ff; }   /* strings */
+    pre .cmt { color: #8b949e; font-style: italic; } /* comments */
+    pre .num { color: #f8c555; }   /* numbers */
+    pre .var { color: #79c0ff; }   /* variables */
+
+    /* ── Callout boxes ── */
+    .callout {
+      border-left: 4px solid #79c0ff;
+      background: #161b22;
+      padding: 14px 20px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+    }
+    .callout.green  { border-color: #56d364; }
+    .callout.yellow { border-color: #f8c555; }
+    .callout.red    { border-color: #ff7b72; }
+    .callout p { margin: 0; font-size: 1rem; }
+
+    /* ── Two-column layout ── */
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+    /* ── Table ── */
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.95rem; }
+    th { background: #21262d; color: #79c0ff; padding: 10px 14px; text-align: left; }
+    td { padding: 9px 14px; border-bottom: 1px solid #21262d; color: #c9d1d9; }
+    tr:last-child td { border-bottom: none; }
+
+    /* ── Tag badges ── */
+    .tag {
+      display: inline-block;
+      background: #1f3a5f;
+      color: #79c0ff;
+      font-size: 0.8rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin: 3px;
+      border: 1px solid #2d5f8a;
+    }
+
+    /* ── Diagram boxes ── */
+    .scope-diagram {
+      font-family: monospace;
+      background: #161b22;
+      border: 1px dashed #30363d;
+      border-radius: 8px;
+      padding: 20px 24px;
+      line-height: 2;
+      font-size: 0.95rem;
+      color: #8b949e;
+    }
+    .scope-diagram .hl { color: #56d364; font-weight: bold; }
+    .scope-diagram .hl2 { color: #d2a8ff; font-weight: bold; }
+
+    /* Title slide center */
+    .slide.title-slide.active { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 60px 100px; }
+
+    /* Keyboard hint */
+    .key-hint { position: fixed; bottom: 14px; right: 20px; font-size: 0.75rem; color: #484f58; }
+  </style>
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<nav>
+  <span class="title">JavaScript Closures</span>
+  <div class="controls">
+    <button id="btnPrev" onclick="changeSlide(-1)" disabled>&#8592; Prev</button>
+    <span class="counter" id="counter">1 / 12</span>
+    <button id="btnNext" onclick="changeSlide(1)">Next &#8594;</button>
+  </div>
+</nav>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDES
+════════════════════════════════════════════════════════ -->
+<div id="slides-container">
+
+  <!-- SLIDE 1 — Title -->
+  <div class="slide title-slide active" id="slide-1">
+    <div class="slide-label">JavaScript Deep Dive</div>
+    <h1>Understanding<br>JavaScript Closures</h1>
+    <p class="subtitle">Scope, Lexical Environments &amp; Practical Patterns</p>
+    <p class="author">&#128218; Presentation by Nitin</p>
+    <br>
+    <div>
+      <span class="tag">Scope</span>
+      <span class="tag">Lexical Environment</span>
+      <span class="tag">Higher-Order Functions</span>
+      <span class="tag">Data Privacy</span>
+      <span class="tag">Currying</span>
+      <span class="tag">Memoization</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 2 — Agenda -->
+  <div class="slide" id="slide-2">
+    <div class="slide-label">Overview</div>
+    <h2>What We'll Cover</h2>
+    <ol>
+      <li>Lexical Scope — the foundation</li>
+      <li>What is a Closure?</li>
+      <li>How closures are formed (Lexical Environment)</li>
+      <li>Live code examples</li>
+      <li>The classic loop pitfall &amp; fix</li>
+      <li>Real-world use cases</li>
+      <li>Memory considerations</li>
+      <li>Interview Q&amp;A</li>
+    </ol>
+    <br>
+    <div class="callout">
+      <p>&#128161; Closures are one of the <strong>most asked</strong> JavaScript interview topics. Mastering them unlocks deep understanding of React Hooks, async patterns, and module design.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 3 — Lexical Scope -->
+  <div class="slide" id="slide-3">
+    <div class="slide-label">Foundation</div>
+    <h2>Lexical Scope</h2>
+    <p>JavaScript uses <strong>lexical scoping</strong> — a variable's scope is determined by <em>where it is written</em> in the source code, not where it is called.</p>
+    <div class="scope-diagram">
+      <span class="hl">Global Scope</span><br>
+      &nbsp;&nbsp;├── <span class="hl2">outer()</span> &nbsp;→ &nbsp;<code style="color:#f8c555">let x = 10</code><br>
+      &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="hl2">inner()</span> &nbsp;→ &nbsp;can access <code style="color:#f8c555">x</code><br>
+      &nbsp;&nbsp;└── <span class="hl2">sibling()</span> &nbsp;→ &nbsp;cannot access <code style="color:#f8c555">x</code>
+    </div>
+    <pre><code><span class="kw">let</span> <span class="var">globalVar</span> = <span class="str">'global'</span>;
+
+<span class="kw">function</span> <span class="fn">outer</span>() {
+  <span class="kw">let</span> <span class="var">outerVar</span> = <span class="str">'outer'</span>;
+
+  <span class="kw">function</span> <span class="fn">inner</span>() {
+    <span class="cmt">// can access both globalVar and outerVar</span>
+    console.log(<span class="var">globalVar</span>, <span class="var">outerVar</span>);
+  }
+  <span class="fn">inner</span>();
+}
+<span class="fn">outer</span>();</code></pre>
+  </div>
+
+  <!-- SLIDE 4 — What is a Closure -->
+  <div class="slide" id="slide-4">
+    <div class="slide-label">Core Concept</div>
+    <h2>What is a Closure?</h2>
+    <div class="callout green">
+      <p>A <strong>closure</strong> is a function bundled together with its reference to the surrounding <strong>lexical environment</strong> — it remembers the variables from where it was created, even after the outer function has finished.</p>
+    </div>
+    <pre><code><span class="kw">function</span> <span class="fn">outer</span>() {
+  <span class="kw">let</span> <span class="var">count</span> = <span class="num">0</span>;            <span class="cmt">// outer variable</span>
+
+  <span class="kw">return function</span> <span class="fn">inner</span>() {
+    <span class="var">count</span>++;               <span class="cmt">// inner closes over count</span>
+    console.log(<span class="var">count</span>);
+  };
+}
+
+<span class="kw">const</span> <span class="var">counter</span> = <span class="fn">outer</span>();   <span class="cmt">// outer() has finished executing</span>
+<span class="fn">counter</span>();  <span class="cmt">// 1</span>
+<span class="fn">counter</span>();  <span class="cmt">// 2   ← count is still alive!</span>
+<span class="fn">counter</span>();  <span class="cmt">// 3</span></code></pre>
+    <div class="callout yellow">
+      <p>&#9888; The inner function holds a <strong>reference</strong> to <code>count</code>, not a copy. Any change is reflected the next time it's called.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 5 — Lexical Environment -->
+  <div class="slide" id="slide-5">
+    <div class="slide-label">How it Works</div>
+    <h2>The Lexical Environment</h2>
+    <p>Every time a function is called, JavaScript creates a <strong>Lexical Environment</strong> containing:</p>
+    <ul>
+      <li><strong>Environment Record</strong> — stores local variables &amp; function declarations</li>
+      <li><strong>Outer Environment Reference</strong> — link to the parent scope</li>
+    </ul>
+    <div class="scope-diagram">
+      <code style="color:#56d364">outer()</code> Lexical Environment<br>
+      &nbsp;&nbsp;┌─────────────────────────────┐<br>
+      &nbsp;&nbsp;│ count = 0                   │<br>
+      &nbsp;&nbsp;│ outer ref → Global          │<br>
+      &nbsp;&nbsp;└─────────────────────────────┘<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;↑ inner function keeps this alive<br>
+      <br>
+      <code style="color:#d2a8ff">inner()</code> Lexical Environment<br>
+      &nbsp;&nbsp;┌─────────────────────────────┐<br>
+      &nbsp;&nbsp;│ (no local variables)        │<br>
+      &nbsp;&nbsp;│ outer ref → outer() env     │ ← closure!<br>
+      &nbsp;&nbsp;└─────────────────────────────┘
+    </div>
+    <p>When <code>inner</code> accesses <code>count</code>, it walks up the scope chain and finds it in the <code>outer()</code> environment — which is kept alive because <code>inner</code> references it.</p>
+  </div>
+
+  <!-- SLIDE 6 — Practical Examples -->
+  <div class="slide" id="slide-6">
+    <div class="slide-label">Examples</div>
+    <h2>Practical Examples</h2>
+    <h3>Function Factory</h3>
+    <pre><code><span class="kw">function</span> <span class="fn">multiplier</span>(<span class="var">factor</span>) {
+  <span class="kw">return</span> (<span class="var">number</span>) => <span class="var">number</span> * <span class="var">factor</span>;
+}
+
+<span class="kw">const</span> <span class="var">double</span> = <span class="fn">multiplier</span>(<span class="num">2</span>);
+<span class="kw">const</span> <span class="var">triple</span> = <span class="fn">multiplier</span>(<span class="num">3</span>);
+
+<span class="fn">double</span>(<span class="num">5</span>);  <span class="cmt">// 10</span>
+<span class="fn">triple</span>(<span class="num">5</span>);  <span class="cmt">// 15</span></code></pre>
+    <h3>Private Variables (Data Encapsulation)</h3>
+    <pre><code><span class="kw">function</span> <span class="fn">bankAccount</span>(<span class="var">initial</span>) {
+  <span class="kw">let</span> <span class="var">balance</span> = <span class="var">initial</span>;    <span class="cmt">// private — no direct access</span>
+  <span class="kw">return</span> {
+    deposit:    (<span class="var">amt</span>) => { <span class="var">balance</span> += <span class="var">amt</span>; console.log(<span class="var">balance</span>); },
+    withdraw:   (<span class="var">amt</span>) => { <span class="var">balance</span> -= <span class="var">amt</span>; console.log(<span class="var">balance</span>); },
+    getBalance: ()    => <span class="var">balance</span>
+  };
+}
+
+<span class="kw">const</span> <span class="var">acc</span> = <span class="fn">bankAccount</span>(<span class="num">1000</span>);
+<span class="var">acc</span>.<span class="fn">deposit</span>(<span class="num">500</span>);       <span class="cmt">// 1500</span>
+console.log(<span class="var">acc</span>.balance); <span class="cmt">// undefined — truly private!</span></code></pre>
+  </div>
+
+  <!-- SLIDE 7 — Loop Pitfall -->
+  <div class="slide" id="slide-7">
+    <div class="slide-label">Classic Pitfall</div>
+    <h2>Closures in Loops</h2>
+    <div class="cols">
+      <div>
+        <h3 style="color:#ff7b72">&#10005; The Problem (var)</h3>
+        <pre><code><span class="kw">for</span> (<span class="kw">var</span> <span class="var">i</span> = <span class="num">1</span>; <span class="var">i</span> &lt;= <span class="num">3</span>; <span class="var">i</span>++) {
+  setTimeout(<span class="kw">function</span>() {
+    console.log(<span class="var">i</span>);
+  }, <span class="var">i</span> * <span class="num">1000</span>);
+}
+<span class="cmt">// prints: 4, 4, 4</span></code></pre>
+        <div class="callout red">
+          <p>All callbacks share the <strong>same</strong> <code>i</code> (function-scoped). Loop ends first, <code>i = 4</code>.</p>
+        </div>
+      </div>
+      <div>
+        <h3 style="color:#56d364">&#10003; Fix with <code>let</code></h3>
+        <pre><code><span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">1</span>; <span class="var">i</span> &lt;= <span class="num">3</span>; <span class="var">i</span>++) {
+  setTimeout(<span class="kw">function</span>() {
+    console.log(<span class="var">i</span>);
+  }, <span class="var">i</span> * <span class="num">1000</span>);
+}
+<span class="cmt">// prints: 1, 2, 3 ✓</span></code></pre>
+        <div class="callout green">
+          <p><code>let</code> creates a <strong>new binding</strong> per loop iteration.</p>
+        </div>
+      </div>
+    </div>
+    <h3>Alternative Fix — IIFE</h3>
+    <pre><code><span class="kw">for</span> (<span class="kw">var</span> <span class="var">i</span> = <span class="num">1</span>; <span class="var">i</span> &lt;= <span class="num">3</span>; <span class="var">i</span>++) {
+  (<span class="kw">function</span>(<span class="var">j</span>) {
+    setTimeout(() => console.log(<span class="var">j</span>), <span class="var">j</span> * <span class="num">1000</span>);
+  })(<span class="var">i</span>);  <span class="cmt">// immediately invoked, captures i as j</span>
+}</code></pre>
+  </div>
+
+  <!-- SLIDE 8 — Use Cases -->
+  <div class="slide" id="slide-8">
+    <div class="slide-label">Real World</div>
+    <h2>Real-World Use Cases</h2>
+    <table>
+      <tr><th>Use Case</th><th>How Closures Help</th></tr>
+      <tr><td><strong>Module Pattern</strong></td><td>Encapsulate private state, expose public API</td></tr>
+      <tr><td><strong>Event Handlers</strong></td><td>Remember state between events (counters, toggles)</td></tr>
+      <tr><td><strong>Currying</strong></td><td>Pre-configure function arguments for reuse</td></tr>
+      <tr><td><strong>Memoization</strong></td><td>Cache results in a closed-over object</td></tr>
+      <tr><td><strong>React Hooks</strong></td><td><code>useState</code>, <code>useEffect</code> rely on closures internally</td></tr>
+      <tr><td><strong>setTimeout / Async</strong></td><td>Capture variables to use after a delay</td></tr>
+    </table>
+
+    <h3>Memoization</h3>
+    <pre><code><span class="kw">function</span> <span class="fn">memoize</span>(<span class="var">fn</span>) {
+  <span class="kw">const</span> <span class="var">cache</span> = {};                  <span class="cmt">// closed over by the returned function</span>
+  <span class="kw">return function</span>(<span class="var">n</span>) {
+    <span class="kw">if</span> (<span class="var">cache</span>[<span class="var">n</span>] !== <span class="kw">undefined</span>) <span class="kw">return</span> <span class="var">cache</span>[<span class="var">n</span>];
+    <span class="kw">return</span> (<span class="var">cache</span>[<span class="var">n</span>] = <span class="fn">fn</span>(<span class="var">n</span>));
+  };
+}
+<span class="kw">const</span> <span class="var">factorial</span> = <span class="fn">memoize</span>(<span class="var">n</span> => <span class="var">n</span> &lt;= <span class="num">1</span> ? <span class="num">1</span> : <span class="var">n</span> * <span class="fn">factorial</span>(<span class="var">n</span> - <span class="num">1</span>));
+<span class="fn">factorial</span>(<span class="num">5</span>); <span class="cmt">// 120 (computed)</span>
+<span class="fn">factorial</span>(<span class="num">5</span>); <span class="cmt">// 120 (from cache)</span></code></pre>
+  </div>
+
+  <!-- SLIDE 9 — setTimeout example -->
+  <div class="slide" id="slide-9">
+    <div class="slide-label">Async Pattern</div>
+    <h2>Closures with setTimeout</h2>
+    <pre><code><span class="kw">function</span> <span class="fn">x</span>() {
+  <span class="kw">var</span> <span class="var">i</span> = <span class="num">1</span>;
+  setTimeout(<span class="kw">function</span>() {
+    console.log(<span class="var">i</span>);       <span class="cmt">// 1 — closure over i</span>
+  }, <span class="num">3000</span>);
+  console.log(<span class="str">'x executed'</span>);
+}
+<span class="fn">x</span>();
+<span class="cmt">// Output:
+// 'x executed'   ← prints immediately
+// 1              ← prints after 3 seconds</span></code></pre>
+    <div class="callout">
+      <p>The callback passed to <code>setTimeout</code> forms a closure over <code>i</code>. Even though <code>x()</code> has returned, the callback remembers <code>i = 1</code> and prints it 3 seconds later.</p>
+    </div>
+    <h3>Greeting after delay</h3>
+    <pre><code><span class="kw">function</span> <span class="fn">greetAfterDelay</span>(<span class="var">name</span>) {
+  setTimeout(() => console.log(<span class="str">`Hello, ${<span class="var">name</span>}!`</span>), <span class="num">2000</span>);
+}
+<span class="fn">greetAfterDelay</span>(<span class="str">'Alice'</span>);   <span class="cmt">// Hello, Alice! (after 2s)</span>
+<span class="fn">greetAfterDelay</span>(<span class="str">'Bob'</span>);     <span class="cmt">// Hello, Bob!   (after 2s)</span></code></pre>
+  </div>
+
+  <!-- SLIDE 10 — Memory -->
+  <div class="slide" id="slide-10">
+    <div class="slide-label">Important</div>
+    <h2>Memory Considerations</h2>
+    <p>Closures keep the <strong>outer lexical environment alive</strong> in memory as long as the inner function exists.</p>
+    <div class="cols">
+      <div>
+        <h3 style="color:#ff7b72">Potential Memory Leak</h3>
+        <pre><code><span class="kw">function</span> <span class="fn">setup</span>() {
+  <span class="kw">const</span> <span class="var">bigData</span> = <span class="kw">new</span> Array(<span class="num">1000000</span>);
+
+  element.<span class="fn">addEventListener</span>(<span class="str">'click'</span>,
+    <span class="kw">function</span> <span class="fn">handler</span>() {
+      <span class="cmt">// bigData stays in memory</span>
+      <span class="fn">doSomething</span>(<span class="var">bigData</span>);
+    }
+  );
+}</code></pre>
+      </div>
+      <div>
+        <h3 style="color:#56d364">The Fix</h3>
+        <pre><code><span class="cmt">// Remove listener when done</span>
+element.<span class="fn">removeEventListener</span>(
+  <span class="str">'click'</span>, handler
+);
+
+<span class="cmt">// Or use AbortController</span>
+<span class="kw">const</span> <span class="var">ac</span> = <span class="kw">new</span> AbortController();
+element.<span class="fn">addEventListener</span>(<span class="str">'click'</span>,
+  handler,
+  { signal: <span class="var">ac</span>.signal }
+);
+<span class="var">ac</span>.<span class="fn">abort</span>(); <span class="cmt">// cleans up</span></code></pre>
+      </div>
+    </div>
+    <div class="callout yellow">
+      <p>&#9888; Keep closures intentional. Don't capture large objects or DOM nodes unnecessarily.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 11 — Interview Q&A -->
+  <div class="slide" id="slide-11">
+    <div class="slide-label">Interview Prep</div>
+    <h2>Common Interview Questions</h2>
+    <h3>Q1 — What is a closure?</h3>
+    <div class="callout green"><p>A function along with its reference to the outer lexical environment. It allows inner functions to access outer scope variables even after the outer function has returned.</p></div>
+    <h3>Q2 — <code>var</code> vs <code>let</code> in closure loops?</h3>
+    <div class="callout"><p><code>var</code> is function-scoped — all iterations share one binding. <code>let</code> is block-scoped — each iteration creates a new binding.</p></div>
+    <h3>Q3 — How do closures enable private variables?</h3>
+    <div class="callout"><p>Variables in the outer function are not directly accessible from outside. Only the returned inner function can access them, acting like private state.</p></div>
+    <h3>Q4 — What is the output?</h3>
+    <pre><code><span class="kw">for</span> (<span class="kw">var</span> <span class="var">i</span> = <span class="num">1</span>; <span class="var">i</span> &lt;= <span class="num">3</span>; <span class="var">i</span>++) {
+  setTimeout(() => console.log(<span class="var">i</span>), <span class="num">0</span>);
+}
+<span class="cmt">// Answer: 4, 4, 4 (var shares same i)</span></code></pre>
+  </div>
+
+  <!-- SLIDE 12 — Summary -->
+  <div class="slide" id="slide-12">
+    <div class="slide-label">Wrap Up</div>
+    <h2>Key Takeaways</h2>
+    <ul>
+      <li><strong>Closure = function + its outer lexical environment</strong></li>
+      <li>Inner functions remember <strong>references</strong> to outer variables, not copies</li>
+      <li>Created whenever a function is defined inside another function</li>
+      <li>Enables: <strong>private state</strong>, function factories, currying, memoization</li>
+      <li>Watch out for: <strong>loop pitfall</strong> with <code>var</code>, memory leaks with event listeners</li>
+      <li>React Hooks, async callbacks, and module patterns all rely on closures</li>
+    </ul>
+    <br>
+    <div class="callout green">
+      <p>&#127881; <strong>Master closures</strong> = deeper understanding of JavaScript's execution model, scope chain, and advanced patterns.</p>
+    </div>
+    <br>
+    <p style="text-align:center; color:#8b949e; font-size:1.1rem;">Questions? Let's discuss!</p>
+    <br>
+    <div style="text-align:center;">
+      <span class="tag">closures-demo.js</span>
+      <span class="tag">closures-notes.md</span>
+    </div>
+  </div>
+
+</div><!-- /slides-container -->
+
+<div class="key-hint">&#8592; &#8594; arrow keys to navigate</div>
+
+<script>
+  let current = 1;
+  const total = 12;
+
+  function changeSlide(dir) {
+    const next = current + dir;
+    if (next < 1 || next > total) return;
+    document.getElementById('slide-' + current).classList.remove('active');
+    current = next;
+    document.getElementById('slide-' + current).classList.add('active');
+    document.getElementById('counter').textContent = current + ' / ' + total;
+    document.getElementById('btnPrev').disabled = current === 1;
+    document.getElementById('btnNext').disabled = current === total;
+    document.getElementById('progress-fill').style.width = ((current / total) * 100) + '%';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeSlide(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   changeSlide(-1);
+  });
+
+  // Init progress
+  document.getElementById('progress-fill').style.width = ((1 / total) * 100) + '%';
+</script>
+</body>
+</html>
